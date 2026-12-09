@@ -126,10 +126,29 @@ enum Debrid {
             throw Problem.message("Real-Debrid couldn't be reached. Check your connection and try again.")
         }
         let code = (response as? HTTPURLResponse)?.statusCode ?? 0
-        guard code < 400 else {
-            throw Problem.message(code == 401 || code == 403 ? "Real-Debrid didn't accept that key." : "Real-Debrid answered \(code). Try again.")
-        }
+        guard code < 400 else { throw Problem.message(why(code, data)) }
         return (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
+    }
+
+    /**
+     * What Real-Debrid's answer means, in plain words: 451 is the release itself (blocked for legal
+     * reasons), not the key, and 429 is a request limit that clears on its own
+     */
+    private static func why(_ code: Int, _ data: Data) -> String {
+        let answer = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any] ?? [:]
+        let error = (answer["error"] as? String) ?? ""
+        switch code {
+        case 401, 403:
+            return "Real-Debrid didn't accept that key. Make a new one at real-debrid.com/apitoken and paste it again."
+        case 451:
+            return "Real-Debrid refuses this release (blocked for legal reasons), not your key. Pick another stream\(error.isEmpty ? "" : " (\(error))")."
+        case 429:
+            return "Real-Debrid is limiting requests: wait a minute and try again."
+        case 503:
+            return "Real-Debrid is busy. Try again in a moment."
+        default:
+            return "Real-Debrid answered \(code)\(error.isEmpty ? "" : ": \(error)"). Try another release."
+        }
     }
 
     private static func objects(_ value: Any?) -> [[String: Any]] {

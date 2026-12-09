@@ -129,7 +129,8 @@ struct StreamsSheet: View {
                     Spacer(minLength: 0)
                     if s.instant { Badge(text: "INSTANT", colour: .green) }
                     else if s.pending { Badge(text: "NOT CACHED", colour: .yellow) }
-                    else if s.torrent { Badge(text: "TORRENT", colour: Dx.muted) }
+                    // (a release's hash: Real-Debrid fetches it when its key is set, else the phone needs a server)
+                    else if s.torrent { Badge(text: Debrid.ready ? "REAL-DEBRID" : "TORRENT", colour: Debrid.ready ? .green : Dx.muted) }
                 }
                 // the file name, always: it says what the stream really is
                 if !s.filename.isEmpty {
