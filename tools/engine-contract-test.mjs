@@ -242,7 +242,7 @@ console.log("PASS the play handoff keeps its fields and callbacks");
 const used = new Set([...tv.matchAll(/bridge\.(\w+)\(/g), ...engine.matchAll(/bridge\.(\w+)\(/g)].map((m) => m[1]));
 const offered = new Set([...bridge.matchAll(/@JavascriptInterface\s+fun (\w+)/g)].map((m) => m[1]));
 // (the iPhone page's own: it can't reach an http:// streaming server itself, Android's page can)
-const iphonePage = read("ios/Dxbi/Engine/Page.swift");
+const iphonePage = read("ios/NasFlix/Engine/Page.swift");
 const iphoneOnly = new Set(["serverUp"]);
 for (const name of used) assert.ok(offered.has(name) || iphoneOnly.has(name), `Bridge.kt offers ${name}`);
 for (const name of iphoneOnly) assert.ok(iphonePage.includes(`${name}: (t,`), `the iPhone page offers ${name}`);

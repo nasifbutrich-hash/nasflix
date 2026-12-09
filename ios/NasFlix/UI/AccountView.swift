@@ -301,7 +301,8 @@ struct PlaybackSettingsView: View {
     @Environment(Stremio.self) private var stremio
     @State private var server = ""
     @State private var smooth = UserDefaults.standard.bool(forKey: "smoothMotion")
-    @State private var debridKey = ""
+    @State private var debridOn = Debrid.on
+    @State private var debridKey = Debrid.key
 
     var body: some View {
         @Bindable var stremio = stremio
@@ -321,12 +322,11 @@ struct PlaybackSettingsView: View {
                 Text("The player blends what it draws into the phone's own refresh rate, so a 24 fps film moves at 60 fps (a 120 Hz phone keeps 120). The wand button in the player switches it while a video plays.")
             }
             Section {
-                Toggle("Play torrents with Real-Debrid", isOn: Binding(get: { Debrid.on }, set: { Debrid.on = $0 }))
+                Toggle("Play torrents with Real-Debrid", isOn: Binding(get: { debridOn }, set: { debridOn = $0; Debrid.on = $0 }))
                 SecureField("API key", text: $debridKey)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
                     .onSubmit { Debrid.key = debridKey }
-                    .onAppear { debridKey = Debrid.key }
             } header: {
                 Text("Real-Debrid")
             } footer: {
