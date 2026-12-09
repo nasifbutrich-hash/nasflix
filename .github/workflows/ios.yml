@@ -94,21 +94,22 @@ jobs:
 
       # One tap on a phone: the `ipa` branch holds only the last build's nasflix.ipa, so
       # https://raw.githubusercontent.com/<repo>/ipa/nasflix.ipa downloads the IPA itself (no
-      # sign-in, no unzip). The branch is replaced whole on every build.
+      # sign-in, no unzip). The branch is replaced whole on every build; the branch's own index is
+      # built here, so neither the working tree nor main is touched.
       - name: Publish the IPA
         if: github.event_name != 'pull_request'
         run: |
-          cp nasflix.ipa "$RUNNER_TEMP/nasflix.ipa"
+          cd ..
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git checkout --orphan nasflix-ipa
-          git rm -r --cached . > /dev/null 2>&1 || true
-          find . -mindepth 1 -maxdepth 1 -exec rm -rf {} +
-          cp "$RUNNER_TEMP/nasflix.ipa" nasflix.ipa
-          printf 'NasFlix for iPhone, unsigned: built from %s (build %s).\n' "${{ github.sha }}" "${{ github.run_number }}" > README.md
-          git add -f nasflix.ipa README.md
-          git commit -m "NasFlix ${{ github.run_number }}: nasflix.ipa"
-          git push --force origin HEAD:ipa
+          export GIT_INDEX_FILE="$RUNNER_TEMP/nasflix-ipa.index"
+          git read-tree --empty
+          git update-index --add --cacheinfo 100644,$(git hash-object -w ios/nasflix.ipa),nasflix.ipa
+          printf 'NasFlix for iPhone, unsigned: built from %s (build %s).\n' "$GITHUB_SHA" "$GITHUB_RUN_NUMBER" > "$RUNNER_TEMP/NASFLIX.txt"
+          git update-index --add --cacheinfo 100644,$(git hash-object -w "$RUNNER_TEMP/NASFLIX.txt"),README.md
+          commit=$(git commit-tree "$(git write-tree)" -m "NasFlix $GITHUB_RUN_NUMBER: nasflix.ipa")
+          git push --force origin "$commit:refs/heads/ipa"
+          unset GIT_INDEX_FILE
 
       - name: Attach to the release
         if: github.event_name == 'release'
