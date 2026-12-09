@@ -257,6 +257,12 @@ final class Stremio {
             Task { await playThroughDebrid(option) }
             return
         }
+        // (and with no debrid key and no streaming server on this network, Stremio's own player would
+        // only show the debrid service's "access denied": say it here, and leave the player closed)
+        if target == .player, option.torrent, profileSettings.string("streamingServerUrl").isEmpty {
+            show("That release needs Real-Debrid, or Stremio on a computer. Pick a stream that plays here.")
+            return
+        }
         nextTarget = target == .player && otherApp != nil ? .otherApp : target
         Task {
             let link = await dx("phone.play", option.index) as? String ?? option.play
