@@ -277,6 +277,29 @@ final class Stremio {
     }
 
     /**
+     * An address typed in (Settings → Playback → Play a link): a file on this network, or any link that
+     * serves the video itself. NasFlix plays it here, as a stream of its own (no addon, no debrid).
+     */
+    func playLink(_ text: String) {
+        let link = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let url = URL(string: link), let scheme = url.scheme?.lowercased(), scheme == "http" || scheme == "https" else {
+            return show("That isn't a web address: it has to start with http:// or https://")
+        }
+        let name = url.lastPathComponent.removingPercentEncoding ?? ""
+        let payload: JSON = [
+            "url": link,
+            "headers": [String: Any](),
+            "title": name.isEmpty ? (url.host ?? "Link") : name,
+            "subtitle": url.host ?? "",
+            "audioLanguage": profileSettings.string("audioLanguage"),
+            "subtitleLanguage": profileSettings.string("subtitlesLanguage"),
+        ]
+        let playback = Playback(payload: payload, stremio: self)
+        self.playback = playback
+        PlayerHost.show(playback, stremio: self)
+    }
+
+    /**
      * A torrent stream: Real-Debrid fetches the release and NasFlix plays the link it hands back. The
      * page can't hand this one over itself (its link is Stremio's stream address, which needs a
      * streaming server on this network), so the player starts from a payload built here; the page is

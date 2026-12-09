@@ -328,6 +328,11 @@ struct PlaybackSettingsView: View {
                 Text("The player draws subtitles into the picture, so picture in picture shows them. Switch this off if a faint picture of the film stays on screen in its black scenes: the player then draws them over the video instead. It applies to the next video you open.")
             }
             Section {
+                NavigationLink { PlayLinkView() } label: { Label("Play a Link", systemImage: "link") }
+            } footer: {
+                Text("Paste an address that serves a video itself (http:// or https://): a film on this network or a NAS, or a direct link a site gives you. It plays in NasFlix's player, no addon needed.")
+            }
+            Section {
                 Toggle("Play torrents with Real-Debrid", isOn: Binding(get: { debridOn }, set: { debridOn = $0; Debrid.on = $0 }))
                 SecureField("API key", text: $debridKey)
                     .textInputAutocapitalization(.never)
