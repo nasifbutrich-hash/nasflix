@@ -92,6 +92,24 @@ jobs:
           path: ios/nasflix.ipa
           if-no-files-found: error
 
+      # One tap on a phone: the `ipa` branch holds only the last build's nasflix.ipa, so
+      # https://raw.githubusercontent.com/<repo>/ipa/nasflix.ipa downloads the IPA itself (no
+      # sign-in, no unzip). The branch is replaced whole on every build.
+      - name: Publish the IPA
+        if: github.event_name != 'pull_request'
+        run: |
+          cp nasflix.ipa "$RUNNER_TEMP/nasflix.ipa"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan nasflix-ipa
+          git rm -r --cached . > /dev/null 2>&1 || true
+          find . -mindepth 1 -maxdepth 1 -exec rm -rf {} +
+          cp "$RUNNER_TEMP/nasflix.ipa" nasflix.ipa
+          printf 'NasFlix for iPhone, unsigned: built from %s (build %s).\n' "${{ github.sha }}" "${{ github.run_number }}" > README.md
+          git add -f nasflix.ipa README.md
+          git commit -m "NasFlix ${{ github.run_number }}: nasflix.ipa"
+          git push --force origin HEAD:ipa
+
       - name: Attach to the release
         if: github.event_name == 'release'
         run: gh release upload "${{ github.event.release.tag_name }}" nasflix.ipa --clobber
