@@ -302,6 +302,9 @@ struct PlaybackSettingsView: View {
     @State private var server = ""
     @State private var smooth = UserDefaults.standard.bool(forKey: "smoothMotion")
     @State private var pipSubtitles = MPV.subtitlesInPictureInPicture
+    /** Whether this phone can reach the computer's streaming server (nil until it's asked) */
+    @State private var reachable: Bool?
+    @State private var checking = false
     @State private var debridOn = Debrid.on
     @State private var debridKey = Debrid.key
 
@@ -352,15 +355,38 @@ struct PlaybackSettingsView: View {
                     .keyboardType(.URL)
                     .textInputAutocapitalization(.never)
                     .autocorrectionDisabled()
-                    .onSubmit { stremio.updateSettings(["streamingServerUrl": server]) }
+                    .onSubmit { save() }
                     .onAppear { server = settings.string("streamingServerUrl") }
+                if let reachable = reachable {
+                    Text(reachable ? "Reachable from this phone" : "Not reachable: check the address, that both are on the same Wi-Fi, and the computer's firewall")
+                        .font(.footnote).foregroundStyle(reachable ? .green : .orange)
+                } else if checking {
+                    HStack(spacing: 8) { ProgressView(); Text("Asking the computer…").font(.footnote).foregroundStyle(Dx.muted) }
+                }
             } header: {
                 Text("Streaming server")
             } footer: {
-                Text("Torrents need Stremio (or NasFlix) running on a computer: put its address here, or add your Real-Debrid key above. Debrid streams play without one.")
+                Text("Torrents need Stremio (or NasFlix) running on a computer on this Wi-Fi: put the computer's own address here (not 127.0.0.1), or add your Real-Debrid key above. Debrid streams play without one.")
             }
         }
         .navigationTitle("Playback")
+    }
+
+    /** Saves it to Stremio's settings, then asks the computer whether this phone can reach it */
+    private func save() {
+        let address = server.trimmingCharacters(in: .whitespacesAndNewlines)
+        stremio.updateSettings(["streamingServerUrl": address])
+        guard !address.isEmpty else {
+            reachable = nil
+            return
+        }
+        reachable = nil
+        checking = true
+        Task {
+            let up = await Page.serverAnswers(address)
+            checking = false
+            reachable = up
+        }
     }
 }
 
