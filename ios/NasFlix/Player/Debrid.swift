@@ -7,7 +7,6 @@ import Foundation
  *
  * The key stays on this phone (Settings → Playback → Real-Debrid) and is sent to Real-Debrid only.
  */
-@MainActor
 enum Debrid {
 
     enum Problem: LocalizedError {
@@ -57,7 +56,7 @@ enum Debrid {
             files = objects((try await call("GET", "torrents/info/\(id)", [:], token))["files"])
         }
         let chosen = pick(files, option)
-        _ = try? await call("POST", "torrents/selectFiles/\(id)", ["files": chosen.id.map(String.init) ?? "all"], token)
+        _ = try? await call("POST", "torrents/selectFiles/\(id)", ["files": chosen.id.map { String($0) } ?? "all"], token)
 
         // Real-Debrid fetching it: a release it already has is ready at once, others take a while
         var links: [String] = []
@@ -71,12 +70,12 @@ enum Debrid {
             }
             try await Task.sleep(for: .seconds(2))
         }
-        let pick = links.indices.contains(chosen.index) ? links[chosen.index] : links.first
-        guard let pick else {
+        let ready = links.indices.contains(chosen.index) ? links[chosen.index] : links.first
+        guard let ready else {
             throw Problem.message("Real-Debrid is still getting this release ready. Try it again in a minute.")
         }
 
-        let stream = try await call("POST", "unrestrict/link", ["link": pick], token)
+        let stream = try await call("POST", "unrestrict/link", ["link": ready], token)
         guard let url = stream["download"] as? String, URL(string: url) != nil else {
             throw Problem.message("Real-Debrid couldn't give a link for this release.")
         }
