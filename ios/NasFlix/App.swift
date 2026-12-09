@@ -208,6 +208,13 @@ final class PageBox: UIView {
         webView.alpha = 0.02
         webView.isUserInteractionEnabled = false
         view.insertSubview(webView, at: 0)
+        // (an opaque sheet over the page: it stays in the window, and so running, but the title's own
+        // backdrop can't reach the picture, faint as it was, in the player's black scenes)
+        let sheet = UIView(frame: view.bounds)
+        sheet.backgroundColor = .black
+        sheet.autoresizingMask = [.flexibleWidth, .flexibleHeight]
+        sheet.isUserInteractionEnabled = false
+        view.insertSubview(sheet, at: 1)
     }
 
     static func bringBack(_ webView: WKWebView) {

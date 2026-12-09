@@ -301,6 +301,7 @@ struct PlaybackSettingsView: View {
     @Environment(Stremio.self) private var stremio
     @State private var server = ""
     @State private var smooth = UserDefaults.standard.bool(forKey: "smoothMotion")
+    @State private var pipSubtitles = MPV.subtitlesInPictureInPicture
     @State private var debridOn = Debrid.on
     @State private var debridKey = Debrid.key
 
@@ -320,6 +321,11 @@ struct PlaybackSettingsView: View {
                 Toggle("Smooth motion (24 → 60 fps)", isOn: Binding(get: { smooth }, set: { smooth = $0; UserDefaults.standard.set($0, forKey: "smoothMotion") }))
             } footer: {
                 Text("The player blends what it draws into the phone's own refresh rate, so a 24 fps film moves at 60 fps (a 120 Hz phone keeps 120). The wand button in the player switches it while a video plays.")
+            }
+            Section {
+                Toggle("Subtitles in picture in picture", isOn: Binding(get: { pipSubtitles }, set: { pipSubtitles = $0; UserDefaults.standard.set($0, forKey: "player.compositeOsd") }))
+            } footer: {
+                Text("The player draws subtitles into the picture, so picture in picture shows them. Switch this off if a faint picture of the film stays on screen in its black scenes: the player then draws them over the video instead. It applies to the next video you open.")
             }
             Section {
                 Toggle("Play torrents with Real-Debrid", isOn: Binding(get: { debridOn }, set: { debridOn = $0; Debrid.on = $0 }))

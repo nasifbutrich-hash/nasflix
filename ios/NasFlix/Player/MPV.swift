@@ -42,10 +42,17 @@ final class MPV {
     private var handle: OpaquePointer?
     private let queue = DispatchQueue(label: "dxbi.mpv", qos: .userInitiated)
 
+    /** Subtitles drawn into the picture, so they show in picture in picture too (Settings → Playback) */
+    static var subtitlesInPictureInPicture: Bool {
+        UserDefaults.standard.object(forKey: "player.compositeOsd") == nil ? true : UserDefaults.standard.bool(forKey: "player.compositeOsd")
+    }
+
     init() {
         layer.videoGravity = .resizeAspect
         layer.preventsDisplaySleepDuringVideoPlayback = true
         layer.backgroundColor = UIColor.black.cgColor
+        // (nothing of an earlier video is left to show through the picture)
+        layer.sampleBufferRenderer.flush(removingDisplayedImage: true, completionHandler: nil)
         if CMTimebaseCreateWithSourceClock(allocator: kCFAllocatorDefault, sourceClock: CMClockGetHostTimeClock(), timebaseOut: &timebase) == noErr, let timebase {
             CMTimebaseSetTime(timebase, time: .zero)
             CMTimebaseSetRate(timebase, rate: 0)
@@ -55,8 +62,9 @@ final class MPV {
         handle = mpv
         option("wid", layer)
         set("vo", "avfoundation")
-        // subtitles drawn into the picture, so they show in picture in picture too
-        set("avfoundation-composite-osd", "yes")
+        // subtitles drawn into the picture, so they show in picture in picture too (off: mpv draws them
+        // as its own layer over the video, and the picture it composites can't leave anything behind)
+        set("avfoundation-composite-osd", Self.subtitlesInPictureInPicture ? "yes" : "no")
         set("hwdec", "videotoolbox")
         set("hwdec-software-fallback", "yes")
         set("video-rotate", "no")
@@ -139,6 +147,8 @@ final class MPV {
     // MARK: - Playing
 
     func load(_ url: String, start: Double, headers: [String: String], audioLanguage: String?, subtitleLanguage: String? = nil) {
+        // (a picture of the last video can't stay in the layer: it showed faintly in black scenes)
+        layer.sampleBufferRenderer.flush(removingDisplayedImage: true, completionHandler: nil)
         let fields = headers.map { "\($0.key): \($0.value)" }.joined(separator: ",")
         property("http-header-fields", fields)
         property("start", start > 0 ? String(format: "%.2f", start) : "none")
