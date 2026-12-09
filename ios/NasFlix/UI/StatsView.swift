@@ -12,7 +12,7 @@ struct StatsView: View {
             if let s = stats {
                 content(s)
             } else if loaded {
-                ContentUnavailableView("Watch Stats Are Off", systemImage: "chart.bar", description: Text("Turn on Watch stats in dx.bi Settings to count how long you watch."))
+                ContentUnavailableView("Watch Stats Are Off", systemImage: "chart.bar", description: Text("Turn on Watch stats in NasFlix Settings to count how long you watch."))
                     .padding(.top, 60)
             } else {
                 ProgressView().padding(60)
@@ -85,7 +85,7 @@ struct StatsView: View {
                 fact("Busiest day", s.text("day") ?? "–")
                 fact("In your Stremio library", "\(s.int("movies")) films · \(s.int("series")) series")
             }
-            Text("Stats stay on this phone (saved with dx.bi's data). Only time spent actually playing counts.")
+            Text("Stats stay on this phone (saved with NasFlix's data). Only time spent actually playing counts.")
                 .font(.footnote).foregroundStyle(Dx.faint)
         }
         .padding(Dx.gutter)

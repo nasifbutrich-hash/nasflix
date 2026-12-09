@@ -164,6 +164,10 @@ struct StreamOption: Identifiable, Hashable {
     var filename: String
     var label: String
     var torrent: Bool
+    /** The release's hash (a torrent stream): what a debrid service fetches it by */
+    var ih: String
+    /** Which of the release's files plays (the addon's file index; -1 when it didn't say) */
+    var fi: Int
     var provider: String
     var site: String
     var codec: String
@@ -186,6 +190,8 @@ struct StreamOption: Identifiable, Hashable {
         filename = o.string("filename")
         label = o.string("label")
         torrent = o.bool("torrent")
+        ih = o.string("ih")
+        fi = o.int("fi", -1)
         provider = o.string("provider")
         site = o.string("site")
         codec = o.string("codec")

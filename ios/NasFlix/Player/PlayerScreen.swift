@@ -231,6 +231,10 @@ struct PlayerScreen: View {
                 // (opening a menu keeps the controls up until the screen is tapped: they hid, and took
                 // the open menu with them)
                 SpeedMenu(playback: playback, onOpen: hold)
+                Button { playback.smoothMotion.toggle(); poke() } label: { Image(systemName: "wand.and.stars").frame(width: 24, height: 24) }
+                    .dxGlassButton()
+                    .tint(playback.smoothMotion ? Dx.accent : nil)
+                    .accessibilityLabel(playback.smoothMotion ? "Turn off smooth motion" : "Smooth motion")
                 TracksMenu(playback: playback, onOpen: hold)
                 Button { stremio.playExternally(playback) } label: { Image(systemName: "arrow.up.forward.app").frame(width: 24, height: 24) }
                     .dxGlassButton()

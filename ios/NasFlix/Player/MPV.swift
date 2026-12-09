@@ -68,7 +68,7 @@ final class MPV {
         set("demuxer-max-bytes", "150MiB")
         set("demuxer-max-back-bytes", "50MiB")
         set("network-timeout", "30")
-        set("user-agent", "Mozilla/5.0 dx.bi")
+        set("user-agent", "Mozilla/5.0 NasFlix")
         set("sub-ass-override", "scale")
         mpv_request_log_messages(mpv, "no")
         mpv_initialize(mpv)
@@ -160,6 +160,19 @@ final class MPV {
     func seek(to seconds: Double) { command(["seek", String(format: "%.3f", max(0, seconds)), "absolute+exact"]) }
     func seek(by seconds: Double) { command(["seek", String(format: "%.3f", seconds), "relative+exact"]) }
     func setSpeed(_ rate: Double) { property("speed", String(format: "%.2f", rate)) }
+
+    /**
+     * Smoothed motion: mpv blends what it draws into the screen's own rate, so a 24 fps film fills a
+     * 60 Hz screen instead of holding each frame for two or three refreshes, and 60 fps material keeps
+     * its own. This is mpv's interpolation (it smooths what's there; it doesn't invent detail the way a
+     * graphics card's frame generation does).
+     */
+    func smoothMotion(_ on: Bool) {
+        property("video-sync", on ? "display-resample" : "audio")
+        property("interpolation", on ? "yes" : "no")
+        property("tscale", on ? "oversample" : "mitchell")
+        property("display-fps-override", on ? "60" : "0")
+    }
     func select(_ type: String, _ id: Int?) { property(type == "audio" ? "aid" : "sid", id.map(String.init) ?? "no") }
     /** Fit the screen, fill it (cropping the edges) or stretch to it */
     func gravity(_ g: AVLayerVideoGravity) { layer.videoGravity = g }

@@ -150,7 +150,7 @@ final class Stremio {
         do {
             return try await page.call(op, args, timeout: timeout)
         } catch {
-            print("[dx.bi] \(op) failed: \(error.localizedDescription)")
+            print("[NasFlix] \(op) failed: \(error.localizedDescription)")
             return nil
         }
     }
@@ -250,8 +250,13 @@ final class Stremio {
         (await dx("phone.streams") as? JSON).map(StreamChoices.init)
     }
 
-    /** Plays one of [streams] (dx.bi keeps the next best ready in case it won't play) */
+    /** Plays one of [streams] (NasFlix keeps the next best ready in case it won't play) */
     func play(_ option: StreamOption, in target: Target = .player) {
+        // (a release's hash alone: an iPhone can't fetch a torrent, so Real-Debrid fetches it)
+        if target == .player, option.torrent, Debrid.ready, !option.ih.isEmpty {
+            Task { await playThroughDebrid(option) }
+            return
+        }
         nextTarget = target == .player && otherApp != nil ? .otherApp : target
         Task {
             let link = await dx("phone.play", option.index) as? String ?? option.play
@@ -263,6 +268,40 @@ final class Stremio {
     func play(link: String) {
         nextTarget = otherApp != nil ? .otherApp : .player
         Task { await ask("play", ["link": link]) }
+    }
+
+    /**
+     * A torrent stream: Real-Debrid fetches the release and NasFlix plays the link it hands back. The
+     * page can't hand this one over itself (its link is Stremio's stream address, which needs a
+     * streaming server on this network), so the player starts from a payload built here; the page is
+     * told what's playing so where it got to still reaches Stremio.
+     */
+    private func playThroughDebrid(_ option: StreamOption) async {
+        show("Asking Real-Debrid for this release…")
+        do {
+            let resolved = try await Debrid.link(for: option)
+            let name = details?.title?.name ?? option.label
+            let art = details?.title?.poster ?? details?.title?.background ?? ""
+            let payload: JSON = [
+                "url": resolved.url,
+                "headers": resolved.headers,
+                "title": name,
+                "subtitle": option.filename,
+                "poster": art,
+                "background": art,
+                "hash": option.ih,
+                "videoId": details?.videoId ?? NSNull(),
+                "audioLanguage": profileSettings.string("audioLanguage"),
+                "subtitleLanguage": profileSettings.string("subtitlesLanguage"),
+            ]
+            page.js("window.__dxbiIos.active = \(Json.quote(Json.encode(payload)))")
+            message = nil
+            let playback = Playback(payload: payload, stremio: self)
+            self.playback = playback
+            PlayerHost.show(playback, stremio: self)
+        } catch {
+            show(error.localizedDescription)
+        }
     }
 
     func reviews(_ type: String, _ id: String) async -> Reviews? {
@@ -354,7 +393,7 @@ final class Stremio {
      */
     func signInFacebook(open: (URL) -> Void) async -> String? {
         guard let link = await ask("facebookLink") as? JSON, let url = URL(string: link.string("url")) else {
-            return "dx.bi couldn't connect. Check your connection and try again."
+            return "NasFlix couldn't connect. Check your connection and try again."
         }
         open(url)
         for _ in 0..<150 {

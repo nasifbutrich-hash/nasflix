@@ -105,7 +105,7 @@ struct AccountView: View {
                         Avatar(email: stremio.account?.email).scaleEffect(1.6).frame(width: 52, height: 52)
                         VStack(alignment: .leading) {
                             Text(stremio.account?.email ?? "Not signed in").font(.headline)
-                            Text(stremio.account?.signedIn == true ? "Stremio account" : "Using dx.bi without an account").font(.footnote).foregroundStyle(Dx.muted)
+                            Text(stremio.account?.signedIn == true ? "Stremio account" : "Using NasFlix without an account").font(.footnote).foregroundStyle(Dx.muted)
                         }
                     }
                     .padding(.vertical, 6)
@@ -115,7 +115,7 @@ struct AccountView: View {
                     NavigationLink { DownloadsView() } label: { Label("Downloads", systemImage: "arrow.down.circle.fill") }
                     NavigationLink { StatsView() } label: { Label("Your Stats", systemImage: "chart.bar.fill") }
                     NavigationLink { CustomiseHomeView() } label: { Label("Customise Home", systemImage: "square.stack.3d.up.fill") }
-                    NavigationLink { DxbiSettingsView() } label: { Label("dx.bi Settings", systemImage: "slider.horizontal.3") }
+                    NavigationLink { NasFlixSettingsView() } label: { Label("NasFlix Settings", systemImage: "slider.horizontal.3") }
                     NavigationLink { PlaybackSettingsView() } label: { Label("Playback", systemImage: "play.rectangle.fill") }
                 }
                 Section {
@@ -134,7 +134,7 @@ struct AccountView: View {
                         }
                     }
                 } footer: {
-                    Text("dx.bi \(Page.version) · Not affiliated with Stremio.")
+                    Text("NasFlix \(Page.version) · Not affiliated with Stremio.")
                 }
             }
             .navigationTitle("Profile")
@@ -231,8 +231,8 @@ struct AddonsView: View {
 
 // MARK: - Settings
 
-/** dx.bi settings: the same list the TV shows */
-struct DxbiSettingsView: View {
+/** NasFlix settings: the same list the TV shows */
+struct NasFlixSettingsView: View {
     @Environment(Stremio.self) private var stremio
     @State private var settings: [Setting]?
 
@@ -256,7 +256,7 @@ struct DxbiSettingsView: View {
                 ProgressView()
             }
         }
-        .navigationTitle("dx.bi Settings")
+        .navigationTitle("NasFlix Settings")
         .task { settings = await stremio.settings().filter { !Self.webOnly.contains($0.key) } }
     }
 
@@ -300,6 +300,8 @@ private struct SettingRow: View {
 struct PlaybackSettingsView: View {
     @Environment(Stremio.self) private var stremio
     @State private var server = ""
+    @State private var smooth = UserDefaults.standard.bool(forKey: "smoothMotion")
+    @State private var debridKey = ""
 
     var body: some View {
         @Bindable var stremio = stremio
@@ -307,11 +309,28 @@ struct PlaybackSettingsView: View {
         List {
             Section {
                 Picker("Play videos in", selection: $stremio.otherApp) {
-                    Text("dx.bi").tag(String?.none)
+                    Text("NasFlix").tag(String?.none)
                     ForEach(OtherApp.all) { app in Text(app.name + (app.installed ? "" : " (not installed)")).tag(String?.some(app.id)) }
                 }
             } footer: {
-                Text("dx.bi's player plays almost anything. Another app keeps no watch progress in Stremio.")
+                Text("NasFlix's player plays almost anything. Another app keeps no watch progress in Stremio.")
+            }
+            Section {
+                Toggle("Smooth motion (24 → 60 fps)", isOn: Binding(get: { smooth }, set: { smooth = $0; UserDefaults.standard.set($0, forKey: "smoothMotion") }))
+            } footer: {
+                Text("The player blends what it draws into the phone's own refresh rate, so a 24 fps film moves at 60 fps (a 120 Hz phone keeps 120). The wand button in the player switches it while a video plays.")
+            }
+            Section {
+                Toggle("Play torrents with Real-Debrid", isOn: Binding(get: { Debrid.on }, set: { Debrid.on = $0 }))
+                SecureField("API key", text: $debridKey)
+                    .textInputAutocapitalization(.never)
+                    .autocorrectionDisabled()
+                    .onSubmit { Debrid.key = debridKey }
+                    .onAppear { debridKey = Debrid.key }
+            } header: {
+                Text("Real-Debrid")
+            } footer: {
+                Text("An iPhone can't download a torrent itself. With your key here, a stream that's only a release's hash is fetched by Real-Debrid and plays as an ordinary link. The key stays on this phone and is sent to real-debrid.com only.")
             }
             Section("Languages") {
                 LanguagePicker(title: "Audio", value: settings.string("audioLanguage")) { stremio.updateSettings(["audioLanguage": $0]) }
@@ -327,7 +346,7 @@ struct PlaybackSettingsView: View {
             } header: {
                 Text("Streaming server")
             } footer: {
-                Text("Torrents need Stremio (or dx.bi) running on a computer: put its address here. Debrid streams play without one.")
+                Text("Torrents need Stremio (or NasFlix) running on a computer: put its address here, or add your Real-Debrid key above. Debrid streams play without one.")
             }
         }
         .navigationTitle("Playback")
@@ -374,7 +393,7 @@ struct CustomiseHomeView: View {
                 .onMove { from, to in keys.move(fromOffsets: from, toOffset: to); save() }
                 .tint(Dx.accent)
             } footer: {
-                Text("Drag to reorder. dx.bi saves this to your profile, so your other devices follow it.")
+                Text("Drag to reorder. NasFlix saves this to your profile, so your other devices follow it.")
             }
         }
         .environment(\.editMode, .constant(.active))

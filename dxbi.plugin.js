@@ -18011,6 +18011,10 @@
             label: quickPlay.label(x.d),
             torrent: x.torrent,
             ...x.d,
+            // What a debrid service needs to fetch it: the release's hash, and which of its files this is
+            // (the phone apps ask Real-Debrid for a torrent an iPhone can't download itself)
+            ih: x.st && typeof x.st.infoHash === "string" ? x.st.infoHash.toLowerCase() : "",
+            fi: x.st && Number.isInteger(x.st.fileIdx) ? x.st.fileIdx : -1,
           })), ...library.map(({ library: _files, ...item }) => item)],
         };
       },

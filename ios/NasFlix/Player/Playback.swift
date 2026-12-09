@@ -57,6 +57,13 @@ final class Playback: Identifiable {
     var paused = false
     var buffering = true
     var speed: Double = 1
+    /** Smoothed motion: 24 fps films at the screen's refresh rate (remembered between films) */
+    var smoothMotion = UserDefaults.standard.bool(forKey: "smoothMotion") {
+        didSet {
+            UserDefaults.standard.set(smoothMotion, forKey: "smoothMotion")
+            mpv.smoothMotion(smoothMotion)
+        }
+    }
     var tracks: [MPV.Track] = []
     var fit = Fit.fit {
         didSet { mpv.gravity(fit.gravity) }
@@ -124,6 +131,7 @@ final class Playback: Identifiable {
         let headers = (payload.object("headers") ?? [:]).compactMapValues { $0 as? String }
         if let size = payload.object("subtitleStyle")?.double("size"), size > 0 { mpv.subtitleScale(size / 100) }
         mpv.gravity(fit.gravity)
+        mpv.smoothMotion(smoothMotion)
         mpv.load(payload.string("url"), start: payload.double("startMs") / 1000, headers: headers, audioLanguage: payload.text("audioLanguage"), subtitleLanguage: payload.text("subtitleLanguage"))
         timer = Timer.scheduledTimer(withTimeInterval: 1, repeats: true) { [weak self] _ in
             MainActor.assumeIsolated { self?.tick() }

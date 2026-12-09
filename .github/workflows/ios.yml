@@ -1,8 +1,8 @@
 name: iPhone app
 
-# Builds dx.bi for iPhone (ios/) on a Mac and keeps dxbi.ipa as a workflow artifact; publishing a
-# release attaches it to the release. The IPA isn't signed: SideStore, AltStore or Sideloadly sign it
-# with your own Apple ID when they install it.
+# Builds NasFlix for iPhone (ios/) on a Mac and keeps nasflix.ipa as a workflow artifact; publishing a
+# release attaches it to the release. The IPA isn't signed: LiveContainer, SideStore, AltStore or Sideloadly
+# install it with your own Apple ID when they install it.
 on:
   push:
     branches: [main]
@@ -50,6 +50,17 @@ jobs:
           if [ -n "$xcode" ]; then sudo xcode-select -s "$xcode"; fi
           xcodebuild -version
 
+      # The page's scripts are shared with the desktop app and the Android apps. This build bundles
+      # NasFlix's copies: the app's name is replaced here, and nowhere else. Every identifier the app
+      # passes in and out (__dxbiTv, __dxbiEngine, dxbi-tv.js, dxbi.mpv…) keeps its name, so only what
+      # the page shows says NasFlix.
+      - name: NasFlix branding
+        run: |
+          for f in ../dxbi.plugin.js ../tv/app/src/main/assets/dxbi-tv.js ../tv/app/src/mobile/assets/dxbi-engine.js; do
+            sed -i '' -e 's/dx\.bi/NasFlix/g' -e 's/DX\.BI/NASFLIX/g' "$f"
+          done
+          echo "NasFlix in the plugin: $(grep -c NasFlix ../dxbi.plugin.js)"
+
       # MPVKit (the player) is a large download: kept between runs
       - uses: actions/cache@v4
         with:
@@ -59,30 +70,30 @@ jobs:
       - name: Build
         run: |
           set -o pipefail
-          # the app has dx.bi's version (the plugin's), like the Android apps
+          # the app has the plugin's version, like the Android apps
           version=$(grep -m1 -oE '@version[[:space:]]+[0-9.]+' ../dxbi.plugin.js | awk '{print $2}')
           xcodegen generate
           xcodebuild build \
-            -project Dxbi.xcodeproj -scheme Dxbi -configuration Release \
+            -project NasFlix.xcodeproj -scheme NasFlix -configuration Release \
             -destination 'generic/platform=iOS' -derivedDataPath build \
             -clonedSourcePackagesDirPath build/SourcePackages \
             MARKETING_VERSION="$version" CURRENT_PROJECT_VERSION="${{ github.run_number }}" \
-            DXBI_UPDATE_REPO="${{ github.repository }}" \
+            NASFLIX_UPDATE_REPO="${{ github.repository }}" \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
             | xcbeautify --renderer github-actions
           mkdir -p Payload
-          cp -R build/Build/Products/Release-iphoneos/Dxbi.app Payload/
-          zip -qry dxbi.ipa Payload
-          ls -lh dxbi.ipa
+          cp -R build/Build/Products/Release-iphoneos/NasFlix.app Payload/
+          zip -qry nasflix.ipa Payload
+          ls -lh nasflix.ipa
 
       - uses: actions/upload-artifact@v4
         with:
-          name: dxbi-ios
-          path: ios/dxbi.ipa
+          name: nasflix-ios
+          path: ios/nasflix.ipa
           if-no-files-found: error
 
       - name: Attach to the release
         if: github.event_name == 'release'
-        run: gh release upload "${{ github.event.release.tag_name }}" dxbi.ipa --clobber
+        run: gh release upload "${{ github.event.release.tag_name }}" nasflix.ipa --clobber
         env:
           GH_TOKEN: ${{ github.token }}
