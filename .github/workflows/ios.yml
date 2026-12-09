@@ -23,8 +23,8 @@ on:
   workflow_dispatch:
     inputs:
       runner:
-        description: "Mac to build on (macos-15-intel when GitHub's Apple-chip Macs are all busy)"
-        default: macos-26
+        description: "Mac to build on (macos-26 for an Apple-chip Mac: fast, when one is free)"
+        default: macos-15-intel
 
 permissions:
   contents: write
@@ -35,7 +35,10 @@ concurrency:
 
 jobs:
   ipa:
-    runs-on: ${{ inputs.runner || 'macos-26' }}
+    # GitHub's Apple-chip Macs run short of machines and cancel a job that waits 15 minutes for one
+    # (it was cancelled three times in a row that way); their Intel Macs answer at once, and macOS 15
+    # comes with Xcode 26.3, which is what the app needs. A run by hand can ask for macos-26.
+    runs-on: ${{ inputs.runner || 'macos-15-intel' }}
     defaults:
       run:
         working-directory: ios
